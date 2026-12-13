@@ -1,4 +1,16 @@
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+const output=document.getElementById('gpu')
+let renderGPU=null
+function selectRenderer(){
+  try{renderGPU=createRenderer(output)}catch(error){console.warn('Using Canvas rendering',error)}
+  output.hidden=!renderGPU
+  document.getElementById('light').hidden=!!renderGPU
+}
+output.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();renderGPU=null;output.hidden=true;$('light').hidden=false
+  cacheKey=null;draw(performance.now()*.001)
+})
+output.addEventListener('webglcontextrestored',()=>{selectRenderer();cacheKey=null;draw(performance.now()*.001)})
 const $=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(x,a=0,b=1)=>min(b,max(a,x))
@@ -64,26 +76,43 @@ function canopy(layer){
   let b=surface(920,650);b.filter='blur('+[14,7,5][layer]+'px)';b.drawImage(g.canvas,0,0)
   return b.canvas
 }
+// Shadows are already blurred. Compose them at the original masks' sampling
+// density on white, then multiply once instead of blending three full frames.
+let light
+function shadowTransform(i,t){
+  const time=t*(.59+i*.13),drift=sin(time)*.058+sin(time*2.43)*.019
+  return {x:width*(.5+drift+px*.014),y:height*(.5+cos(time*.83)*.045+py*.015),
+    w:max(width*1.28,height*1.45),h:max(height*1.36,width*.77),
+    a:.065*sin(.71*time+i*2)+.025*sin(time*1.86)}
+}
 function sunlight(t){
-  g.save()
-  g.globalCompositeOperation='multiply'
+  const sx=light.canvas.width/width,sy=light.canvas.height/height
+  light.setTransform(sx,0,0,sy,0,0)
+  light.fillStyle='white'
+  light.fillRect(0,0,width,height)
+  light.globalCompositeOperation='multiply'
   canopies.forEach((c,i)=>{
-    g.save()
-    let time=t*(.59+i*.13),drift=sin(time)*.058+sin(time*2.43)*.019
-    g.translate(width*(.5+drift+px*.014),height*(.5+cos(time*.83)*.045+py*.015))
-    g.rotate(.065*sin(.71*time+i*2)+.025*sin(time*1.86))
-    g.globalAlpha=[.43,.29,.29][i]
-    let w=max(width*1.28,height*1.45),h=max(height*1.36,width*.77)
-    g.drawImage(c,-w/2,-h/2,w,h)
-    g.restore()
+    light.save()
+    const {x,y,w,h,a}=shadowTransform(i,t)
+    light.translate(x,y)
+    light.rotate(a)
+    light.globalAlpha=[.43,.29,.29][i]
+    light.drawImage(c,-w/2,-h/2,w,h)
+    light.restore()
   })
-  g.restore()
+  light.globalCompositeOperation='source-over'
 }
 function resize(){
   width=innerWidth;height=innerHeight;dpr=min(devicePixelRatio,2,2200/width)
   canvas.width=width*dpr;canvas.height=height*dpr
+  output.width=canvas.width;output.height=canvas.height
   cuttingMat()
   staticView=surface(canvas.width,canvas.height);cacheKey=null
+  const lightCanvas=$('light')
+  lightCanvas.width=Math.ceil(920*width/max(width*1.28,height*1.45))
+  lightCanvas.height=Math.ceil(650*height/max(height*1.36,width*.77))
+  light=lightCanvas.getContext('2d',{alpha:false})
+  sheet=null
 }
 function stack(side){
   // Multiple thin, offset layers give the book a visible page block.
@@ -112,58 +141,88 @@ function fold(amount){
   clean();rect(w>0?-400:0,-420,400,840,'rgba(15,11,24,'+(.38*sin(a))+')',24)
   g.restore()
 }
-// Integrate the tangent along the sheet to preserve arc length as it bends.
-// A perspective projection gives raised portions more height and apparent width.
-let scratch=[]
-function litSheet(image,reverse,angle,lift){
-  let k=Number(reverse)
-  const c=scratch[k]??=surface(image.width,image.height)
-  c.clearRect(0,0,image.width,image.height)
-  c.drawImage(image,0,0)
-  const f=image.width/(W+pad*2)
-  let shade=c.createLinearGradient(f*pad,0,f*(pad+W),0)
-  for(let i=0;i<=24;i++){
-    const t=i/24,a=angle(reverse?1-t:t)
-    const v=clamp(.44*(1-abs(cos(a)))+.12*lift*sin(a*2)+.035*lift)
-    shade.addColorStop(t,'rgba(18,13,28,'+v+')')
-  }
-  c.globalCompositeOperation='source-atop'
-  c.fillStyle=shade;c.fillRect(0,0,image.width,image.height)
-  c.globalCompositeOperation='source-over'
-  return c.canvas
-}
-function turn(index,p,t){
+// Project the sheet in print coordinates. The derivative changes sign at
+// the curl, where the reverse face begins to overlap the front.
+let sheet
+function projectSheet(index,p){
   const lift=sin(p*PI),stiff=index===0||index===6
-  const n=Math.ceil(W*s*dpr/1.55)+20,du=W/n
-  let X=0,Z=0,prev=0
-  let split=index===2
-  let front=pages[2*index],back=pages[2*index+1]
+  const scale=s*dpr, n=Math.ceil(W*scale/1.55)+20,du=W/n
   const angle=u=>PI*p+lift*(stiff?.08:.57)*(min(1,u)*2-1)
-  // Shade the continuous print first. Shading each projected column separately
-  // would double the shadow anywhere two antialiased edges meet.
-  let useFront=p<.71, useBack=p>.29
-  if(useFront)front=litSheet(split?wallPrint:front,false,angle,lift)
-  if(useBack)back=litSheet(back,true,angle,lift)
-  g.save()
-  // Soft cast shadow on the facing page, displaced toward the lower right.
-  g.shadowColor='rgba(26,16,10,'+(.46*lift)+')';g.shadowBlur=(18+80*lift)*s*dpr
-  g.shadowOffsetY=25*lift*s*dpr
-  let edge=W*cos(PI*p)+lift*142
-  rect(min(0,edge),0,abs(edge)+2,840,'rgba(30,19,12,'+(.32*lift)+')',12)
-  clean()
-  // Include the overhanging stickers and ticket in the same coordinate system.
+  let X=0,Z=0,x=0,k=1
+  const shade=a=>clamp(.44*(1-abs(cos(a)))+.12*lift*sin(a*2)+.035*lift)
+  const cols=[{x,k,u:0,v:shade(angle(0))}]
   for(let j=0;j<n+Math.ceil(pad/du);j++){
-    let a=angle((j+.5)/n)
+    const a=angle((j+.5)/n)
     X+=du*cos(a);Z+=du*sin(a)
-    let k=2900/(2900-Z),x=X*k,dx=x-prev
-    let face=dx>0,src=face?front:back
-
-    let factor=src.width/(W+2*pad)
-    let u=(face?j*du:W-(j+1)*du)+pad
-    let h=k,top=420-(420+pad)*h
-    let left=min(prev,x),w=abs(dx)+.72/(s*dpr)
-    g.drawImage(src,u*factor,0,du*factor,src.height,left,top,w,(H+pad*2)*h)
-    prev=x
+    k=2900/(2900-Z);x=X*k
+    cols.push({x,k,u:(j+1)*du,v:shade(a)})
+  }
+  return cols
+}
+// Blur one opaque rectangle once. The corners keep the same Gaussian
+// falloff as the radius varies, while the centre and edges stretch.
+let penumbra
+function castSheet(edge,lift){
+  if(!penumbra){
+    const mask=surface(512,512)
+    mask.shadowColor='rgb(26,16,10)'
+    mask.shadowBlur=80
+    mask.shadowOffsetX=512
+    mask.fillRect(-384,128,256,256)
+    penumbra=mask.canvas
+  }
+  const radius=1.6*(18+80*lift)
+  const w=abs(edge)+2,r=min(w/2,radius)
+  const x=[-r,r,w-r,w+r],y=[-radius,2*radius,H-2*radius,H+radius]
+  const u=[0,256,256,512]
+  g.save()
+  g.translate(min(0,edge),25*lift)
+  g.globalAlpha=.46*.32*lift*lift
+  for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+    if(x[i+1]===x[i])continue
+    g.drawImage(penumbra,u[i],u[j],i===1?1:256,j===1?1:256,x[i],y[j],x[i+1]-x[i],y[j+1]-y[j])
+  }
+  g.restore()
+  rect(min(0,edge),0,w,H,'rgba(30,19,12,'+(.32*lift)+')',12)
+}
+function turn(index,p){
+  const cols=projectSheet(index,p),lift=sin(p*PI),scale=s*dpr,du=cols[1].u
+  g.save()
+  castSheet(W*cos(PI*p)+lift*142,lift)
+  // Shade only the projected pixels for each visible face. Keep the source
+  // prints untouched, including translucent sticker margins.
+  const halfMax=Math.ceil((420+pad)*cols[cols.length-1].k*scale)+1
+  const requiredWidth=Math.ceil(1100*max(scale,normalScale()*dpr))+4
+  if(!sheet||sheet.canvas.width<requiredWidth||sheet.canvas.height<halfMax*2)
+    sheet=surface(requiredWidth,Math.ceil(1700*max(scale,normalScale()*dpr))+4)
+  let start=0
+  while(start<cols.length-1){
+    const front=cols[start+1].x>cols[start].x
+    let stop=start+1
+    while(stop<cols.length-1 && (cols[stop+1].x>cols[stop].x)===front)stop++
+    const src=front?(index===2?wallPrint:pages[index*2]):pages[index*2+1]
+    const factor=src.width/(W+2*pad)
+    const left=Math.floor(min(cols[start].x,cols[stop].x)*scale)-1
+    const right=Math.ceil(max(cols[start].x,cols[stop].x)*scale)+2
+    const w=right-left, half=Math.ceil((420+pad)*cols[stop].k*scale)+1
+    sheet.setTransform(1,0,0,1,0,0)
+    sheet.clearRect(0,0,w,half*2)
+    const grad=sheet.createLinearGradient(0,0,w,0)
+    for(let j=start;j<stop;j++){
+      const x0=cols[j].x*scale-left,x1=cols[j+1].x*scale-left
+      const u=(front?j*du:W-(j+1)*du)+pad
+      const h=(420+pad)*cols[j+1].k*scale
+      sheet.drawImage(src,u*factor,0,du*factor,src.height,min(x0,x1),half-h,abs(x1-x0)+.72,h*2)
+      if(j===start||j===stop-1||j%8===0){
+        const v=cols[j].v
+        grad.addColorStop(clamp(x0/w),'rgba(18,13,28,'+v+')')
+      }
+    }
+    sheet.globalCompositeOperation='source-atop'
+    sheet.fillStyle=grad;sheet.fillRect(0,0,w,half*2)
+    sheet.globalCompositeOperation='source-over'
+    g.drawImage(sheet.canvas,0,0,w,half*2,left/scale,420-half/scale,w/scale,half*2/scale)
+    start=stop
   }
   g.restore()
 }
@@ -182,29 +241,45 @@ function endCard(){
   texture(fibers,.2);g.restore()
 }
 let staticView,cacheKey,foilMask
+function normalScale(){
+  return min(height*.716/H,width*(width/height<=1.2?.87:.755)/1200)
+}
 function draw(t){
   if(!ready){ctx.drawImage(desk,0,0);return}
   let f=smooth(1-abs(position-3)),open=smooth(position)
   let compact=width/height<=1.2
-  s=min(height*.716/H,width*(compact?.87:.755)/1200)
+  s=normalScale()
   if(compact)s*=1+.59*(1-open)
   s*=1-.23*f
   let q=position<=2?position:position<=3?2:position<4?2+smooth((position-3.31)/.69):position-1
   let i=Math.floor(q),p=q-i
   spine=width*.5-s*(300*(1-open)+198*f)
-  const still=Number.isInteger(position)
-  const key=still?[position,px.toFixed(3),py.toFixed(3)].join('/'):null
-  ctx.setTransform(1,0,0,1,0,0)
-  if(!still||key!==cacheKey){
-    g=still?staticView:ctx
+  // The pages beneath a moving sheet remain fixed for the whole turn.
+  const moving=p>0
+  const key=[moving?'turn'+i:position,s,spine,px.toFixed(3),py.toFixed(3)].join('/')
+  const changed=key!==cacheKey
+  if(changed){
+    g=staticView
     g.setTransform(1,0,0,1,0,0);g.drawImage(desk,0,0);g.scale(dpr,dpr)
-    paintBook(q,i,p,t)
+    paintBook(q,i,p)
     cacheKey=key
   }
+  if(renderGPU)renderGPU(t,i,p,q===0,changed)
+  else drawCanvas(t,i,p,q,changed)
+  if(changed&&position===8){
+    Object.assign($('build').style,{left:spine+s*96+'px',top:height*.5+248*s+'px',width:440*s+'px',height:62*s+'px'})
+  }
+}
+function drawCanvas(t,i,p,q,changed){
+  const moving=p>0
   g=ctx
-  if(still){
+  if(moving||changed||q===0){
+    g.setTransform(1,0,0,1,0,0)
     g.drawImage(staticView.canvas,0,0)
     g.scale(dpr,dpr)
+  }
+  if(moving){
+    g.save();bookTransform();turn(i,p);g.restore()
   }
   if(q===0){
     g.save();bookTransform();shimmer(t)
@@ -216,15 +291,12 @@ function draw(t){
     g.drawImage(foilMask.canvas,0,0);g.restore()
   }
   sunlight(t)
-  if(position===8){
-    Object.assign($('build').style,{left:spine+s*96+'px',top:height*.5+248*s+'px',width:440*s+'px',height:62*s+'px'})
-  }
 }
 function bookTransform(){
   g.translate(spine,height*.5);g.scale(s,s)
   g.transform(1,py*.005,px*.009,1,0,0);g.translate(0,-420)
 }
-function paintBook(q,i,p,t){
+function paintBook(q,i,p){
   g.save();bookTransform()
   if(q>6)endCard()
   if(q<=6){
@@ -258,16 +330,13 @@ function paintBook(q,i,p,t){
   if(q>=1&&q<7){
     for(let j=0;j<6;j++)line(0,98+j*120,0,140+j*120,'#efe5caab',2.4)
   }
-  if(p>0)turn(i,p,t)
   g.restore()
 }
 const captions=['Open passport','Your year, stamped','The wall','Build calendar','Languages','Your rhythm','GitHub Pages','Exit 2026','Rein on GitHub']
 function labels(){
-  $('prev').disabled=goal===0
-  $('next').disabled=goal===8
-  $('build').hidden=position!==8
+  $('build').hidden=position!==8||goal!==8
   $('play').textContent=playing?'Ⅱ　Pause':goal===8?'↻　Replay':'▶　Play recap'
-  $('status').textContent=goal===0?'CLICK OR DRAG TO OPEN':('0'+goal+'  /  '+captions[goal].toUpperCase())
+  $('status').textContent=goal===0?'SCROLL OR DRAG TO OPEN':('0'+goal+'  /  '+captions[goal].toUpperCase())
 }
 function go(n,auto=false){
   if(!ready||drag)return
@@ -283,12 +352,39 @@ function loop(now){
     position=motion.from+(goal-motion.from)*smooth(u)
     if(u===1){position=goal;motion=null;advance=now+1470;if(goal===8)playing=false;labels()}
   }else if(playing&&now>advance)go(goal+1,true)
-  px+=(tx-px)*.08;py+=(ty-py)*.08
+  if(!motion&&!drag&&!reduced){
+    px=abs(tx-px)<.001?tx:px+(tx-px)*.15
+    py=abs(ty-py)<.001?ty:py+(ty-py)*.15
+  }
   if(!reduced||motion||drag||clock!==position){draw(reduced?0:now*.001);clock=position}
   requestAnimationFrame(loop)
 }
-$('next').onclick=()=>go(goal+1)
-$('prev').onclick=()=>go(goal-1)
+// Normalize trackpads, high-resolution wheels and line/page wheel events.
+// One continuous gesture advances once. A reversal can interrupt a turn.
+let lastWheel=-Infinity,wheelDir=0,travel=0,consumed=false
+function step(dir){
+  // Avoid queuing a long run of flips behind a fast wheel.
+  if(motion&&Math.sign(goal-position)===dir)return
+  const next=clamp(goal+dir,0,8)
+  if(next!==goal)go(next)
+}
+window.addEventListener('wheel',e=>{
+  if(!ready||e.ctrlKey||e.metaKey||drag)return
+  e.preventDefault()
+  const unit=e.deltaMode===1?16:e.deltaMode===2?height:1
+  const delta=(abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY)*unit
+  if(!delta)return
+  const now=performance.now(),dir=Math.sign(delta)
+  if(now-lastWheel>170||dir!==wheelDir){
+    travel=0;consumed=false
+  }
+  lastWheel=now;wheelDir=dir
+  if(consumed)return
+  travel+=abs(delta)
+  if(travel<28)return
+  consumed=true
+  step(dir)
+},{passive:false})
 $('play').onclick=()=>{
   if(goal===8&&!motion){position=0;goal=0;motion=null}
   playing=!playing;advance=performance.now()+850;labels()
@@ -304,26 +400,37 @@ $('share').onclick=async()=>{
   }catch(e){if(e.name!=='AbortError')prompt('Copy recap',text)}
 }
 onkeydown=e=>{
-  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(goal+(e.key==='ArrowRight'?1:-1))}
+  if(e.altKey||e.metaKey||e.ctrlKey)return
+  const dir={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key]
+  if(dir){e.preventDefault();if(!e.repeat)step(dir)}
 }
 canvas.onpointerdown=e=>{
-  if(!ready||!e.isPrimary||motion)return
+  if(!ready||!e.isPrimary||motion||e.button!==0)return
   playing=false;labels()
   canvas.setPointerCapture(e.pointerId)
-  drag={x:e.clientX,base:goal}
+  drag={x:e.clientX,y:e.clientY,base:goal,axis:null,range:s*750}
+}
+function distance(e){
+  const dx=drag.x-e.clientX,dy=drag.y-e.clientY
+  if(!drag.axis&&max(abs(dx),abs(dy))>=5)drag.axis=abs(dx)>abs(dy)?'x':'y'
+  return drag.axis==='y'?dy:dx
 }
 canvas.onpointermove=e=>{
   if(!e.isPrimary)return
   tx=e.clientX/width-.5;ty=e.clientY/height-.5
-  if(drag)position=clamp(drag.base+clamp((drag.x-e.clientX)/(s*750),-1,1),0,8)
+  if(drag)position=clamp(drag.base+clamp(distance(e)/drag.range,-1,1),0,8)
 }
 canvas.onpointercancel=()=>{drag=null;go(goal)}
 canvas.onpointerup=e=>{
   if(!drag||!e.isPrimary)return
-  let dx=drag.x-e.clientX,dir=abs(dx)>14?Math.sign(dx):goal===0?1:goal===8?-1:e.clientX<spine?-1:1
+  let dx=distance(e),dir=abs(dx)>14?Math.sign(dx):drag.axis?0:goal===0?1:goal===8?-1:e.clientX<spine?-1:1
   drag=null;go(goal+dir)
 }
-onresize=()=>{resize();draw(0)}
+let resizeFrame
+onresize=()=>{
+  cancelAnimationFrame(resizeFrame)
+  resizeFrame=requestAnimationFrame(()=>{resize();draw(reduced?0:performance.now()*.001)})
+}
 async function init(){
   resize();draw(0)
   await Promise.all(['Display','Book','DM','Marker'].map(name=>document.fonts.load('24px '+name)))
@@ -337,6 +444,7 @@ async function init(){
   let multiplier=pages[4].width/(W+2*pad)
   g.scale(multiplier,multiplier);g.drawImage(flap[0],pad+200,pad,400,H)
   wallPrint=g.canvas
+  selectRenderer()
   ready=true;labels();draw(0);requestAnimationFrame(loop)
 }
 init()

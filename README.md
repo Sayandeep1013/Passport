@@ -12,7 +12,7 @@ Drag the blue cover open. Each month gets a stamp. The black flap on the red spr
 
 I made [RepoLogs](https://github.com/Sayandeep1013/RepoLogs) to tell the stories behind individual projects. Passport looks at the days between them. August had the most active days, October had the most contributions, and the longest unbroken run was back in May.
 
-Six spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) and [RepoLogs](https://github.com/Sayandeep1013/RepoLogs). Turn the pages by dragging, tapping either side or using the arrow keys. **Play recap** handles the turns for you.
+Six spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) and [RepoLogs](https://github.com/Sayandeep1013/RepoLogs). **Scroll down or right** to turn forward. **Scroll up or left** to go back. On a touchscreen, swipe up or left to advance and down or right to return. Tap either side or use the arrow keys for single turns. **Play recap** handles the turns for you.
 
 ## Screenshots
 
@@ -45,13 +45,13 @@ The calendar in `year.js` stores daily counts from the public profile. Darker ma
 
 ## How it works
 
-- **Paper.** The renderer bends the page in narrow strips, projects each strip into perspective and shades the print before the bend. The cover is stiffer than the inner sheets.
+- **Paper.** A curved mesh carries the print around the spine. WebGL 2 draws the visible faces in batches and shades the paper as it bends. The Canvas fallback uses the same projected curve and shades only the visible area. The cover is stiffer than the inner sheets.
 - **Light.** Three layers of blurred branches move at different speeds. A separate moving highlight passes over the foil dots.
 - **Print.** JavaScript draws the leather grain, stamps, ruled cutting mat, tickets and monogram. Stationary pages are cached while the light keeps moving.
 
 ## Stack
 
-Vanilla JavaScript, Canvas 2D and local fonts. No runtime dependencies. Reduced motion stops the moving light and shortens page turns.
+Vanilla JavaScript, WebGL 2, Canvas 2D and local fonts. No runtime dependencies. Reduced motion stops the moving light and shortens page turns.
 
 ## Local setup
 
@@ -70,7 +70,8 @@ Open [localhost:3000](http://localhost:3000). Run `python3 pack.py` for a single
 | `index.html` | Controls, type and responsive layout |
 | `year.js` | Daily contribution data |
 | `art.js` | Page copy, print textures and illustrations |
-| `scene.js` | Page geometry, lighting, input and playback |
+| `scene.js` | Page geometry, lighting, Canvas fallback, input and playback |
+| `gpu.js` | Hardware-accelerated page turns and lighting |
 | `assets/` | Anton, Bodoni Moda, DM Sans and Permanent Marker with their licences |
 | `screenshots/readme/` | Captures from the running site |
 
