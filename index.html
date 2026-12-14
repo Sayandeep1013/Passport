@@ -23,19 +23,25 @@ button:focus-visible,a:focus-visible{outline:solid 3px white}
 #play{left:2vw}#share{right:2vw}
 #status{position:fixed;bottom:3%;left:50%;transform:translateX(-50%);font:11px monospace;letter-spacing:.14em;text-shadow:0 1px 4px #14381f;color:#fffeec;white-space:nowrap}
 #build{background:#1a1816;border-radius:3px;font-size:clamp(10px,1.4vw,18px);padding:0 3px}
+#projects{position:fixed;bottom:2%;left:50%;transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
+#projects a{position:static;font-size:12px;height:32px}
+@media(max-aspect-ratio:6/5){#projects{bottom:8%}}
+@media(max-height:460px){#projects{bottom:1%}#projects a{height:25px;font-size:11px}}
 [hidden]{display:none}
 @media(max-aspect-ratio:6/5){#status{bottom:calc(8% + 14px)}#play{left:5%}#share{right:5%}}
 </style></head><body>
-<div hidden id="summary">Sayandeep, also known as Rein. From January 1 through December 13, 2026, the public GitHub calendar records 2,376 contributions on 120 days. The longest streak ran May 17 through May 29. Of 48 new public repositories excluding forks and Passport, 14 used TypeScript as their main language and seven had GitHub Pages enabled.</div>
+<div hidden id="summary">Sayandeep, also known as Rein. From January 1 through December 13, 2026, the public GitHub calendar records 2,376 contributions on 120 days. The longest streak ran May 17 through May 29. Of 48 new public repositories excluding forks and Passport, 14 used TypeScript as their main language and seven had GitHub Pages enabled. The illustrated section links to ReelShell, TermTypo, Sabuj Plant House, CanVas, Tessera, TomeVoice and Dawn Line.</div>
 <canvas aria-describedby="summary" aria-label="Builder Passport. Scroll down or right to advance, up or left to go back. You can also tap, drag or use the arrow keys."></canvas>
 <canvas id="gpu" hidden aria-hidden="true"></canvas>
 <canvas id="light" hidden aria-hidden="true"></canvas>
 <button id="play">▶　Play recap</button>
 <button id="share"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 10V2M4 6l4-4 4 4M2 9v5h12V9"/></svg>Share</button>
+<nav id="projects" aria-label="Featured repositories" hidden></nav>
 <div id="status" role="status">LOADING</div>
 <a hidden id="build" target="_blank" rel="noopener" href="https://github.com/Sayandeep1013">Visit GitHub ↗</a>
-<script src="year.js"></script>
-<script src="art.js"></script>
-<script src="gpu.js"></script>
-<script src="scene.js"></script>
+<script src="year.js?v=illustrated"></script>
+<script src="art.js?v=illustrated"></script>
+<script src="chapters.js?v=illustrated"></script>
+<script src="gpu.js?v=illustrated"></script>
+<script src="scene.js?v=illustrated"></script>
 </body></html>

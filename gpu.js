@@ -138,7 +138,7 @@ function createRenderer(target){
       let stop=start+1
       while(stop<cols.length-1&&(cols[stop+1].x>cols[stop].x)===front)stop++
       const unit=front?2:3
-      bind(unit,front?(index===2?wallPrint:pages[index*2]):pages[index*2+1])
+      bind(unit,front?(index===2?wallPrint:printedPage(index*2)):printedPage(index*2+1))
       gl.uniform1i(page.u.paper,unit)
       let offset=0
       for(let j=start;j<=stop;j++){

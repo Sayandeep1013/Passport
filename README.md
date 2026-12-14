@@ -12,7 +12,7 @@ Drag the blue cover open. Each month gets a stamp. The black flap on the red spr
 
 I made [RepoLogs](https://github.com/Sayandeep1013/RepoLogs) to tell the stories behind individual projects. Passport looks at the days between them. August had the most active days, October had the most contributions, and the longest unbroken run was back in May.
 
-Six spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) and [RepoLogs](https://github.com/Sayandeep1013/RepoLogs). **Scroll down or right** to turn forward. **Scroll up or left** to go back. On a touchscreen, swipe up or left to advance and down or right to return. Tap either side or use the arrow keys for single turns. **Play recap** handles the turns for you.
+Eleven spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) and [RepoLogs](https://github.com/Sayandeep1013/RepoLogs). **Scroll down or right** to turn forward. **Scroll up or left** to go back. On a touchscreen, swipe up or left to advance and down or right to return. Tap either side or use the arrow keys for single turns. **Play recap** handles the turns for you.
 
 ## Screenshots
 
@@ -27,6 +27,22 @@ Six spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://github
 | A thirteen-day streak in May | Two tickets from seven GitHub Pages projects |
 |---|---|
 | ![Friday activity and the May 17–29 streak](screenshots/readme/06-streak.jpg) | ![TomeVoice and RepoLogs admission tickets](screenshots/readme/07-tickets.jpg) |
+
+## The project pages
+
+Five illustrated spreads follow the tickets. Each one links to the projects behind the drawings. Several come from the [RepoLogs chapters](https://github.com/Sayandeep1013/RepoLogs#the-twenty-one-chapters).
+
+| [ReelShell](https://github.com/Sayandeep1013/ReelShell) and [TermTypo](https://github.com/Sayandeep1013/TermTypo) | [Sabuj Plant House](https://github.com/Sayandeep1013/Sabuj-PlantHouse) |
+|---|---|
+| ![A terminal cinema concept beside a two-player typing race](screenshots/readme/08-terminal.jpg) | ![A taped monstera specimen and three nursery mascots](screenshots/readme/09-sabuj.jpg) |
+
+| [CanVas](https://github.com/Sayandeep1013/co-canvas) and [Tessera](https://github.com/Sayandeep1013/Tessera) | [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) |
+|---|---|
+| ![A shared kingfisher sketch becomes a six-colour pixel stamp](screenshots/readme/10-art.jpg) | ![A record, waveform and open book for the offline reader](screenshots/readme/11-tomevoice.jpg) |
+
+[**Dawn Line**](https://github.com/Sayandeep1013/dawn-line) takes both pages. Follow train No. 7 across the binding to the lighthouse.
+
+![The train leaves a sunrise and crosses the bridge into night](screenshots/readme/12-dawn.jpg)
 
 ## The numbers
 
@@ -47,7 +63,7 @@ The calendar in `year.js` stores daily counts from the public profile. Darker ma
 
 - **Paper.** A curved mesh carries the print around the spine. WebGL 2 draws the visible faces in batches and shades the paper as it bends. The Canvas fallback uses the same projected curve and shades only the visible area. The cover is stiffer than the inner sheets.
 - **Light.** Three layers of blurred branches move at different speeds. A separate moving highlight passes over the foil dots.
-- **Print.** JavaScript draws the leather grain, stamps, ruled cutting mat, tickets and monogram. Stationary pages are cached while the light keeps moving.
+- **Print.** JavaScript draws the leather grain, stamps, ruled cutting mat, tickets and monogram. The book caches up to eight page faces and prepares nearby artwork during idle time.
 
 ## Stack
 
@@ -70,6 +86,7 @@ Open [localhost:3000](http://localhost:3000). Run `python3 pack.py` for a single
 | `index.html` | Controls, type and responsive layout |
 | `year.js` | Daily contribution data |
 | `art.js` | Page copy, print textures and illustrations |
+| `chapters.js` | Illustrated project spreads and links |
 | `scene.js` | Page geometry, lighting, Canvas fallback, input and playback |
 | `gpu.js` | Hardware-accelerated page turns and lighting |
 | `assets/` | Anton, Bodoni Moda, DM Sans and Permanent Marker with their licences |

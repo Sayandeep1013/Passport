@@ -15,7 +15,7 @@ const $=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(x,a=0,b=1)=>min(b,max(a,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
-let width,height,dpr,desk,canopies=[],pages=[],flap=[],s,spine,clock=0,px=0,py=0,tx=0,ty=0
+let width,height,dpr,desk,canopies=[],flap=[],s,spine,clock=0,px=0,py=0,tx=0,ty=0
 let position=0,goal=0,motion=null,drag=null,playing=false,advance=0,ready=false
 
 function cuttingMat(){
@@ -123,7 +123,7 @@ function stack(side){
   g.restore()
 }
 function flat(i,x){
-  g.drawImage(pages[i],x-pad,-pad,W+2*pad,H+2*pad)
+  g.drawImage(printedPage(i),x-pad,-pad,W+2*pad,H+2*pad)
 }
 function shimmer(t){
   g.save();rect(0,0,W,H,'',[6,33,33,6]);g.clip()
@@ -145,7 +145,7 @@ function fold(amount){
 // the curl, where the reverse face begins to overlap the front.
 let sheet
 function projectSheet(index,p){
-  const lift=sin(p*PI),stiff=index===0||index===6
+  const lift=sin(p*PI),stiff=index===0||index===lastSheet
   const scale=s*dpr, n=Math.ceil(W*scale/1.55)+20,du=W/n
   const angle=u=>PI*p+lift*(stiff?.08:.57)*(min(1,u)*2-1)
   let X=0,Z=0,x=0,k=1
@@ -200,7 +200,7 @@ function turn(index,p){
     const front=cols[start+1].x>cols[start].x
     let stop=start+1
     while(stop<cols.length-1 && (cols[stop+1].x>cols[stop].x)===front)stop++
-    const src=front?(index===2?wallPrint:pages[index*2]):pages[index*2+1]
+    const src=front?(index===2?wallPrint:printedPage(index*2)):printedPage(index*2+1)
     const factor=src.width/(W+2*pad)
     const left=Math.floor(min(cols[start].x,cols[stop].x)*scale)-1
     const right=Math.ceil(max(cols[start].x,cols[stop].x)*scale)+2
@@ -266,7 +266,7 @@ function draw(t){
   }
   if(renderGPU)renderGPU(t,i,p,q===0,changed)
   else drawCanvas(t,i,p,q,changed)
-  if(changed&&position===8){
+  if(changed&&position===end){
     Object.assign($('build').style,{left:spine+s*96+'px',top:height*.5+248*s+'px',width:440*s+'px',height:62*s+'px'})
   }
 }
@@ -298,8 +298,8 @@ function bookTransform(){
 }
 function paintBook(q,i,p){
   g.save();bookTransform()
-  if(q>6)endCard()
-  if(q<=6){
+  if(q>lastSheet)endCard()
+  if(q<=lastSheet){
     stack(1)
     if(q<4)card(384,84)
     if(q<5){
@@ -322,35 +322,56 @@ function paintBook(q,i,p){
     flat(i*2-1,-600)
   }
   let right=i+(p>0?1:0)
-  if(right<7){
+  if(right<=lastSheet){
     flat(right*2,0)
 
     if(right===2)fold(position<3?smooth(position-2):1-smooth((position-3)/.31))
   }
-  if(q>=1&&q<7){
+  if(q>=1&&q<=lastSheet){
     for(let j=0;j<6;j++)line(0,98+j*120,0,140+j*120,'#efe5caab',2.4)
   }
   g.restore()
 }
-const captions=['Open passport','Your year, stamped','The wall','Build calendar','Languages','Your rhythm','GitHub Pages','Exit 2026','Rein on GitHub']
+const captions=['Open passport','Your year, stamped','The wall','Build calendar','Languages','Your rhythm','GitHub Pages',...chapters.map(c=>c.title),'Exit 2026','Rein on GitHub']
+const end=captions.length-1,lastSheet=paint.length/2-1
+let queued=0
 function labels(){
-  $('build').hidden=position!==8||goal!==8
-  $('play').textContent=playing?'Ⅱ　Pause':goal===8?'↻　Replay':'▶　Play recap'
-  $('status').textContent=goal===0?'SCROLL OR DRAG TO OPEN':('0'+goal+'  /  '+captions[goal].toUpperCase())
+  const chapter=chapters[goal-7]
+  const links=$('projects')
+  links.replaceChildren()
+  if(chapter&&position===goal&&!motion){
+    for(const [name,repo] of chapter.links){
+      const a=document.createElement('a')
+      a.textContent=name+' ↗';a.href='https://github.com/Sayandeep1013/'+repo
+      a.target='_blank';a.rel='noopener';links.append(a)
+    }
+  }
+  links.hidden=!links.childElementCount
+  $('status').hidden=!links.hidden
+  $('build').hidden=position!==end||goal!==end
+  $('play').textContent=playing?'Ⅱ　Pause':goal===end?'↻　Replay':'▶　Play recap'
+  $('status').textContent=goal===0?'SCROLL OR DRAG TO OPEN':(String(goal).padStart(2,'0')+'  /  '+captions[goal].toUpperCase())
 }
 function go(n,auto=false){
   if(!ready||drag)return
   if(!auto)playing=false
-  goal=clamp(n,0,8)
-  motion={from:position,start:performance.now(),length:reduced?1:max(220,(position===3&&goal===4?1280:905)*abs(position-goal))}
+  goal=clamp(n,0,end)
+  const duration=(position===3&&goal===4?980:690)*abs(position-goal)
+  motion={from:position,start:performance.now(),length:reduced?1:max(135,duration)}
   labels()
 }
 function loop(now){
   if(!ready)return
   if(motion){
-    let u=clamp((now-motion.start)/motion.length)
+    const u=clamp((now-motion.start)/motion.length)
     position=motion.from+(goal-motion.from)*smooth(u)
-    if(u===1){position=goal;motion=null;advance=now+1470;if(goal===8)playing=false;labels()}
+    if(u===1){
+      position=goal;motion=null;advance=now+1900
+      if(goal===end)playing=false
+      if(queued){
+        const dir=queued;queued=0;go(goal+dir)
+      }else{labels();warmPages()}
+    }
   }else if(playing&&now>advance)go(goal+1,true)
   if(!motion&&!drag&&!reduced){
     px=abs(tx-px)<.001?tx:px+(tx-px)*.15
@@ -359,34 +380,51 @@ function loop(now){
   if(!reduced||motion||drag||clock!==position){draw(reduced?0:now*.001);clock=position}
   requestAnimationFrame(loop)
 }
-// Normalize trackpads, high-resolution wheels and line/page wheel events.
-// One continuous gesture advances once. A reversal can interrupt a turn.
-let lastWheel=-Infinity,wheelDir=0,travel=0,consumed=false
+// Keep one pending turn during animation. Speed up the current turn from
+// its existing point on the easing curve, so a second gesture feels immediate.
 function step(dir){
-  // Avoid queuing a long run of flips behind a fast wheel.
-  if(motion&&Math.sign(goal-position)===dir)return
-  const next=clamp(goal+dir,0,8)
+  if(drag)return
+  if(!ready){queued=dir>0?1:0;return}
+  playing=false
+  if(motion&&Math.sign(goal-motion.from)===dir){
+    if(goal+dir<0||goal+dir>end)return
+    queued=dir
+    const now=performance.now(),u=clamp((now-motion.start)/motion.length)
+    motion.length=min(340,motion.length)
+    motion.start=now-u*motion.length
+    return
+  }
+  queued=0
+  const next=clamp(goal+dir,0,end)
   if(next!==goal)go(next)
+  else labels()
 }
+// Discrete notches, a fresh trackpad impulse and sustained scrolling should
+// all advance. A decaying momentum tail should stay on the same spread.
+let lastWheel=-Infinity,wheelDir=0,travel=0,lastStep=-Infinity,previousDelta=0
 window.addEventListener('wheel',e=>{
-  if(!ready||e.ctrlKey||e.metaKey||drag)return
+  if(e.ctrlKey||e.metaKey||drag)return
   e.preventDefault()
-  const unit=e.deltaMode===1?16:e.deltaMode===2?height:1
+  const mode=e.deltaMode,unit=mode===1?16:mode===2?innerHeight:1
   const delta=(abs(e.deltaX)>abs(e.deltaY)?e.deltaX:e.deltaY)*unit
   if(!delta)return
-  const now=performance.now(),dir=Math.sign(delta)
-  if(now-lastWheel>170||dir!==wheelDir){
-    travel=0;consumed=false
-  }
+  const now=e.timeStamp,gap=now-lastWheel,dir=Math.sign(delta),magnitude=abs(delta)
+  const fresh=gap>=115||dir!==wheelDir
+  const notch=gap>=42&&(mode!==0||magnitude>=40)&&magnitude>=previousDelta*.9
+  const impulse=lastStep!==-Infinity&&now-lastStep>=85&&magnitude>=max(5,previousDelta*1.7)
+  if(fresh||notch||impulse){travel=0;lastStep=-Infinity}
   lastWheel=now;wheelDir=dir
-  if(consumed)return
-  travel+=abs(delta)
-  if(travel<28)return
-  consumed=true
+  const sustained=now-lastStep>=320&&magnitude>=previousDelta*.94
+  previousDelta=magnitude
+  if(lastStep!==-Infinity&&!sustained)return
+  travel+=magnitude
+  if(travel<(lastStep===-Infinity?6:44))return
+  lastStep=now;travel=0
   step(dir)
 },{passive:false})
 $('play').onclick=()=>{
-  if(goal===8&&!motion){position=0;goal=0;motion=null}
+  queued=0
+  if(goal===end&&!motion){position=0;goal=0;motion=null}
   playing=!playing;advance=performance.now()+850;labels()
 }
 $('share').onclick=async()=>{
@@ -408,6 +446,7 @@ canvas.onpointerdown=e=>{
   if(!ready||!e.isPrimary||motion||e.button!==0)return
   playing=false;labels()
   canvas.setPointerCapture(e.pointerId)
+  $('projects').hidden=true
   drag={x:e.clientX,y:e.clientY,base:goal,axis:null,range:s*750}
 }
 function distance(e){
@@ -418,12 +457,12 @@ function distance(e){
 canvas.onpointermove=e=>{
   if(!e.isPrimary)return
   tx=e.clientX/width-.5;ty=e.clientY/height-.5
-  if(drag)position=clamp(drag.base+clamp(distance(e)/drag.range,-1,1),0,8)
+  if(drag)position=clamp(drag.base+clamp(distance(e)/drag.range,-1,1),0,end)
 }
 canvas.onpointercancel=()=>{drag=null;go(goal)}
 canvas.onpointerup=e=>{
   if(!drag||!e.isPrimary)return
-  let dx=distance(e),dir=abs(dx)>14?Math.sign(dx):drag.axis?0:goal===0?1:goal===8?-1:e.clientX<spine?-1:1
+  let dx=distance(e),dir=abs(dx)>14?Math.sign(dx):drag.axis?0:goal===0?1:goal===end?-1:e.clientX<spine?-1:1
   drag=null;go(goal+dir)
 }
 let resizeFrame
@@ -431,20 +470,52 @@ onresize=()=>{
   cancelAnimationFrame(resizeFrame)
   resizeFrame=requestAnimationFrame(()=>{resize();draw(reduced?0:performance.now()*.001)})
 }
+// Bound memory independently of book length. Draw nearby faces in idle
+// time, and use fixed per-page seeds so a reprinted illustration is identical.
+const cached=new Map()
+function printedPage(i){
+  let img=cached.get(i)
+  if(!img){
+    const saveG=g,saveSeed=seed
+    seed=8546+719*i
+    img=print(i)
+    g=saveG;seed=saveSeed
+    if(cached.size>=8)cached.delete(cached.keys().next().value)
+  }else cached.delete(i)
+  cached.set(i,img)
+  return img
+}
+let warmGeneration=0
+function warmPages(){
+  const gen=++warmGeneration,first=2*(goal>2?goal-1:goal)
+  const todo=[first+1,first+2,first-2,first-3].filter(i=>i>=0&&i<paint.length&&!cached.has(i))
+  function warm(){
+    if(!todo.length||gen!==warmGeneration||motion||drag)return
+    printedPage(todo.shift())
+    if(todo.length)schedule()
+  }
+  function schedule(){
+    if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:350})
+    else setTimeout(warm,40)
+  }
+  if(todo.length)schedule()
+}
 async function init(){
   resize();draw(0)
   await Promise.all(['Display','Book','DM','Marker'].map(name=>document.fonts.load('24px '+name)))
   canopies=[0,1,2].map(canopy)
   g=foilMask=surface(W,H)
   logo(147,279,1,'white',true)
-  pages=paint.map((_,i)=>print(i))
+  const wallFace=printedPage(4)
   flap=[wall(false),wall(true)]
-  g=surface(pages[4].width,pages[4].height)
-  g.drawImage(pages[4],0,0)
-  let multiplier=pages[4].width/(W+2*pad)
+  g=surface(wallFace.width,wallFace.height)
+  g.drawImage(wallFace,0,0)
+  let multiplier=wallFace.width/(W+2*pad)
   g.scale(multiplier,multiplier);g.drawImage(flap[0],pad+200,pad,400,H)
   wallPrint=g.canvas
   selectRenderer()
-  ready=true;labels();draw(0);requestAnimationFrame(loop)
+  ready=true;labels();draw(0);warmPages()
+  if(queued){queued=0;go(1)}
+  requestAnimationFrame(loop)
 }
 init()
