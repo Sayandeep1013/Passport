@@ -12,7 +12,9 @@ Drag the blue cover open. Each month gets a stamp. The black flap on the red spr
 
 I made [RepoLogs](https://github.com/Sayandeep1013/RepoLogs) to tell the stories behind individual projects. Passport looks at the days between them. August had the most active days, October had the most contributions, and the longest unbroken run was back in May.
 
-Eleven spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) and [RepoLogs](https://github.com/Sayandeep1013/RepoLogs). **Scroll down or right** to turn forward. **Scroll up or left** to go back. On a touchscreen, swipe up or left to advance and down or right to return. Tap either side or use the arrow keys for single turns. **Play recap** handles the turns for you.
+There are seventeen spreads, a foldout calendar and a pair of ticket stubs for [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) and [RepoLogs](https://github.com/Sayandeep1013/RepoLogs). Every page has a numbered tab that curls over the spine with the paper.
+
+**Scroll down or right** to turn forward. **Scroll up or left** to go back. On a touchscreen, swipe up or left to advance and down or right to return. Tap either side or use the arrow keys for single turns. **Play recap** handles the turns for you.
 
 ## Screenshots
 
@@ -30,19 +32,31 @@ Eleven spreads, a foldout and a pair of ticket stubs for [TomeVoice](https://git
 
 ## The project pages
 
-Five illustrated spreads follow the tickets. Each one links to the projects behind the drawings. Several come from the [RepoLogs chapters](https://github.com/Sayandeep1013/RepoLogs#the-twenty-one-chapters).
+Eleven illustrated spreads follow the tickets. Tap a project name below the book to open its repository. Several come from the [RepoLogs chapters](https://github.com/Sayandeep1013/RepoLogs#the-twenty-one-chapters).
 
 | [ReelShell](https://github.com/Sayandeep1013/ReelShell) and [TermTypo](https://github.com/Sayandeep1013/TermTypo) | [Sabuj Plant House](https://github.com/Sayandeep1013/Sabuj-PlantHouse) |
 |---|---|
 | ![A terminal cinema concept beside a two-player typing race](screenshots/readme/08-terminal.jpg) | ![A taped monstera specimen and three nursery mascots](screenshots/readme/09-sabuj.jpg) |
 
+| [ReelSharing](https://github.com/Sayandeep1013/ReelSharing) | [Bricked](https://github.com/Sayandeep1013/Bricked) |
+|---|---|
+| ![A stack of saved reels and notes from four sources](screenshots/readme/13-reel.jpg) | ![An isometric puzzle board and the three ways a brick can rest](screenshots/readme/14-brick.jpg) |
+
 | [CanVas](https://github.com/Sayandeep1013/co-canvas) and [Tessera](https://github.com/Sayandeep1013/Tessera) | [TomeVoice](https://github.com/Sayandeep1013/TomeVoice) |
 |---|---|
 | ![A shared kingfisher sketch becomes a six-colour pixel stamp](screenshots/readme/10-art.jpg) | ![A record, waveform and open book for the offline reader](screenshots/readme/11-tomevoice.jpg) |
 
-[**Dawn Line**](https://github.com/Sayandeep1013/dawn-line) takes both pages. Follow train No. 7 across the binding to the lighthouse.
+| [DiscVault](https://github.com/Sayandeep1013/DiscVault) | [DiscRec](https://github.com/Sayandeep1013/DiscRec) |
+|---|---|
+| ![A large file broken into parcels with a SHA-256 receipt](screenshots/readme/15-vault.jpg) | ![A pocket recorder beside a cassette labelled Discord](screenshots/readme/16-rec.jpg) |
 
-![The train leaves a sunrise and crosses the bridge into night](screenshots/readme/12-dawn.jpg)
+| [VLC Redesign](https://github.com/Sayandeep1013/vlc-redesign) | [Shades of Balatro](https://github.com/Sayandeep1013/Shades-of-Balatro) |
+|---|---|
+| ![Sunset seek preview and a cone that doubles as a volume dial](screenshots/readme/17-vlc.jpg) | ![Three playing cards and six preset tickets](screenshots/readme/18-shades.jpg) |
+
+[**Dawn Line**](https://github.com/Sayandeep1013/dawn-line) closes the project section. A deer races train No. 7 across the binding. I tucked a day pass and two snapshots from the rest of the journey underneath.
+
+![A forest panorama from Dawn Line, with river and lighthouse snapshots](screenshots/readme/12-dawn.jpg)
 
 ## The numbers
 
@@ -58,6 +72,8 @@ A snapshot of [@Sayandeep1013](https://github.com/Sayandeep1013) from January 1 
 | Repositories in that group with GitHub Pages enabled | 7 |
 
 The calendar in `year.js` stores daily counts from the public profile. Darker marks mean more contributions. The totals, labels and project picks are a fixed edition. Opening the book makes no GitHub API calls.
+
+The numbers on the illustrated pages come from the project READMEs and the [Shades of Balatro manifest](https://github.com/Sayandeep1013/Shades-of-Balatro/blob/main/modpack.json) at v1.3.0. Bricked has 57 levels across four chapters. DiscVault’s 2–30 GB range describes the videos used in practice. DiscRec’s size refers to the Windows release.
 
 ## How it works
 
@@ -77,7 +93,7 @@ cd Passport
 python3 -m http.server 3000
 ```
 
-Open [localhost:3000](http://localhost:3000). Run `python3 pack.py` for a single offline `passport.html` with the fonts and scripts embedded.
+Open [localhost:3000](http://localhost:3000). Run `python3 pack.py` for a single offline `passport.html` with the fonts, artwork and scripts embedded.
 
 ## Project structure
 
@@ -86,12 +102,13 @@ Open [localhost:3000](http://localhost:3000). Run `python3 pack.py` for a single
 | `index.html` | Controls, type and responsive layout |
 | `year.js` | Daily contribution data |
 | `art.js` | Page copy, print textures and illustrations |
-| `chapters.js` | Illustrated project spreads and links |
+| `chapters.js` | Project order, links, paper colours and illustrations |
+| `projects.js` | Edge tabs, six project spreads and the Dawn Line travel journal |
 | `scene.js` | Page geometry, lighting, Canvas fallback, input and playback |
 | `gpu.js` | Hardware-accelerated page turns and lighting |
-| `assets/` | Anton, Bodoni Moda, DM Sans and Permanent Marker with their licences |
+| `assets/` | Dawn Line artwork and the four local fonts with their licences |
 | `screenshots/readme/` | Captures from the running site |
 
 ## Inspiration
 
-The Builder Passport shown in [this reel by @santoz_editor](https://www.instagram.com/reel/Dg3hhLxTKxf/) inspired the book, desk and foldout. The artwork is drawn in the browser.
+The Builder Passport shown in [this reel by @santoz_editor](https://www.instagram.com/reel/Dg3hhLxTKxf/) inspired the book, desk and foldout. The browser draws the illustrations and lays out three [original Dawn Line scenes](https://github.com/Sayandeep1013/dawn-line/tree/main/docs) as prints.

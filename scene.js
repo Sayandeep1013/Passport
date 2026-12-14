@@ -137,6 +137,7 @@ function fold(amount){
   g.save();g.translate(600,420)
   cast(12+stretch*.6)
   g.scale(max(.001,abs(w)/400),1+stretch/420)
+  if(amount>.5)local(400,-420,0,()=>edgeTag(1,286,'#fff5dd','CAL','04',1))
   g.drawImage(flap[amount>.5?1:0],w>0?-400:0,-420,400,840)
   clean();rect(w>0?-400:0,-420,400,840,'rgba(15,11,24,'+(.38*sin(a))+')',24)
   g.restore()
@@ -242,7 +243,7 @@ function endCard(){
 }
 let staticView,cacheKey,foilMask
 function normalScale(){
-  return min(height*.716/H,width*(width/height<=1.2?.87:.755)/1200)
+  return min(height*.716/H,width*(width/height<=1.2?.86:.755)/1200)
 }
 function draw(t){
   if(!ready){ctx.drawImage(desk,0,0);return}
@@ -317,8 +318,6 @@ function paintBook(q,i,p){
   }
   if(q>=1){
     stack(-1)
-    if(q>=5)rect(-278,-51,180,113,cream)
-    if(q>=2)local(-548,615,-.13,()=>rect(-95,-57,190,138,cream,9))
     flat(i*2-1,-600)
   }
   let right=i+(p>0?1:0)
@@ -503,6 +502,12 @@ function warmPages(){
 async function init(){
   resize();draw(0)
   await Promise.all(['Display','Book','DM','Marker'].map(name=>document.fonts.load('24px '+name)))
+  // Let the cover open while the travel photographs decode.
+  dawnReady.then(()=>{
+    for(const i of [paint.length-5,paint.length-4])cached.delete(i)
+    cacheKey=null
+    if(ready&&position===end-2)draw(reduced?0:performance.now()*.001)
+  })
   canopies=[0,1,2].map(canopy)
   g=foilMask=surface(W,H)
   logo(147,279,1,'white',true)

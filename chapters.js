@@ -3,14 +3,26 @@
 const chapters=[
   {title:'Terminal double feature', links:[['ReelShell','ReelShell'],['TermTypo','TermTypo']],
    paper:['#181928','#ff693e'],art:[cinema,race]},
+  {title:'ReelSharing',links:[['ReelSharing','ReelSharing']],
+   paper:['#ffacb5','#fff5dc'],art:[reelCards,reelNotes]},
   {title:'Kolkata herbarium', links:[['Sabuj Plant House','Sabuj-PlantHouse']],
    paper:['#f1e7c8','#163f32'],art:[herbarium,nursery]},
+  {title:'Bricked',links:[['Bricked','Bricked']],
+   paper:['#b0ece3','#ffeed5'],art:[brickWorld,brickGuide]},
   {title:'From sketch to sprite',links:[['CanVas','co-canvas'],['Tessera','Tessera']],
    paper:['#cfe1fb','#ffd863'],art:[sketch,pixels]},
   {title:'Listening library',links:[['TomeVoice','TomeVoice']],
    paper:['#5938ad','#ffe4cb'],art:[record,library]},
+  {title:'DiscVault',links:[['DiscVault','DiscVault']],
+   paper:['#293bcb','#dee6ff'],art:[vaultParcel,vaultManifest]},
+  {title:'DiscRec',links:[['DiscRec','DiscRec']],
+   paper:['#ee4839','#24202a'],art:[recorder,tape]},
+  {title:'VLC Redesign',links:[['VLC Redesign','vlc-redesign']],
+   paper:['#171923','#ff9f38'],art:[player,volume]},
+  {title:'Shades of Balatro',links:[['Shades of Balatro','Shades-of-Balatro']],
+   paper:['#11483f','#391745'],art:[cardFan,presets]},
   {title:'Dawn Line',links:[['Dawn Line','dawn-line']],
-   paper:['#ffb47b','#344479'],art:[()=>railway(0),()=>railway(1)]}
+   paper:['#f4e7c9','#f4e7c9'],art:[()=>railway(0),()=>railway(1)]}
 ]
 paint.splice(-3,0,...chapters.flatMap(c=>c.art))
 stocks.splice(-3,0,...chapters.flatMap(c=>c.paper))
@@ -276,85 +288,4 @@ function library(){
   text('Read along as each word lights up,',43,704,27,'Book')
   text('or listen with the screen off.',43,743,27,'Book')
   mono('ON DEVICE     /     ANDROID',44,797,16)
-}
-
-function pine(x,y,r,color){
-  local(x,y,0,()=>{
-    g.scale(r,r)
-    rect(-3,-70,6,74,color)
-    for(let i=0;i<3;i++){
-      let w=17+i*7,base=-60+i*24
-      shape('M0 '+(base-54)+' L'+w+' '+base+' h-'+2*w+' Z',color)
-    }
-  })
-}
-function locomotive(){
-  const navy='#18203c',scarlet='#df4530',butter='#ffdb76'
-  rect(0,1,288,22,navy,5)
-  rect(92,-80,174,85,scarlet,23,navy,6)
-  for(let i=0;i<3;i++)rect(143+i*45,-79,7,80,butter)
-  rect(7,-138,107,145,scarlet,3,navy,6)
-  rect(-6,-156,135,22,navy,9)
-  rect(25,-119,71,72,butter,7,navy,5)
-  line(61,-115,61,-45,navy,6)
-  shape('M208 -82L197 -153H249L241 -82Z',navy)
-  rect(188,-161,69,17,navy,5)
-  dot(272,-49,17,butter,navy,5)
-  dot(61,-15,24,butter,navy,3);text('7',61,-4,27,'Display',navy,'center')
-  for(const x of [55,135,205,256]){
-    const r=x<150?39:25
-    dot(x,29,r,navy,butter,4)
-    for(let i=0;i<10;i++)local(x,29,PI*i/5,()=>line(0,0,r-6,0,scarlet,3))
-    dot(x,29,8,cream)
-  }
-  line(54,37,210,37,cream,5)
-}
-function railway(side){
-  // Both halves use the same landscape coordinates, horizon and random seed.
-  const navy='#172039',sun='#ffe885',peach='#ffd7a4'
-  g.save();rect(0,0,W,H,'',side?[3,30,30,3]:[30,3,3,30]);g.clip();g.translate(-side*W,0)
-  const originalSeed=seed;seed=389
-  rect(0,0,1200,840,ramp(0,400,1200,200,'#ffcb7c','#ff915f','#a06ba2','#363c83','#172440'))
-  dot(422,363,129,sun)
-  for(let i=0;i<112;i++){
-    const x=538+random()*662,y=random()*464
-    if(i%10===0)text('✦',x,y,14+random()*17,'serif',cream)
-    else dot(x,y,random()*2.3,cream)
-  }
-  for(let i=0;i<4;i++){
-    g.beginPath();g.moveTo(0,850)
-    for(let x=0;x<=1200;x+=8)g.lineTo(x,392+i*72+sin(x*.016+i*4)*53+sin(x*.007+2*i)*45+random()*8)
-    g.lineTo(1200,850);g.fillStyle=['#bd646f','#803f62','#414268','#282b50'][i];g.fill()
-  }
-  for(let i=0;i<110;i++)pine(i*11,550+sin(i/7)*27,.17+random()*.48,'#414268')
-  local(1010,422,0,()=>{
-    shape('M0 -85 L-474 -182 L-412 -79 Z','#fffbb158')
-    shape('M0 -90 L-415 -145 L-404 -80Z','#fffab855')
-    shape('M-38 90 L-18 -72 H18 L38 90Z',cream)
-    shape('M-26 -13 L-24 -41 H24 L26 -13Z M-34 48 L-31 19 H31 L34 48Z','#e75141')
-    rect(-25,-116,50,50,navy);rect(-18,-109,36,31,sun);rect(-34,-76,68,8,navy)
-    shape('M-37 -115 L0 -153 L37 -115Z',navy)
-    dot(0,-150,5,sun)
-  })
-  for(let i=0;i<10;i++){
-    const x=i*140-89
-    shape('M'+x+' 833 V603 h140 v230 h-10 V714 a60 60 0 0 0 -120 0 V833Z',navy)
-  }
-  rect(0,592,1200,20,navy);line(0,592,1200,592,peach,3)
-  for(let i=0;i<19;i++)dot(414-i*15,345-i*4+sin(i*.39)*14,8+i*1.5,'#fff6cecc')
-  local(192,522,0,locomotive)
-  for(let i=0;i<72;i++)pine(i*18,881,.69+random()*1.27,navy)
-  for(let i=0;i<23;i++)pine(i*16-35,844,1.6+random()*1.35-i*.08,navy)
-  text('DAWN LINE',43,180,131,'Display',navy,'left',500)
-  mono('NO. 07     /     A SCROLLING STORYBOOK',48,222,17,navy)
-  text('One day,',680,119,56,'Book',cream)
-  text('one train.',680,179,56,'Book',cream)
-  local(930,735,-.06,()=>{
-    cast(17);rect(-202,-49,404,98,peach,8);clean()
-    rect(-196,-43,392,86,'',6,navy,2)
-    mono('THROUGH TICKET    /    07',-178,-13,14,navy)
-    text('Dawn to lighthouse',-180,25,30,'Book',navy,'left',286)
-    for(let j=0;j<18;j++)rect(118+j*3.4,-30,1+random()*2,59,navy)
-  })
-  seed=originalSeed;g.restore()
 }

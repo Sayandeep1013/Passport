@@ -193,7 +193,8 @@ const paint=[
     }
     for(let j=0;j<9;j++)mono('GH2026DEV'[j],554,113+34*j,27,'#5f5a4a65')
     ;['August had the most','active days. You showed','up on 23 of them.'].forEach((s,i)=>text(s,55,680+i*28,22,'Book',blue))
-    local(584,691,-.21,()=>{
+    local(542,705,-.21,()=>{
+      g.scale(.87,.87)
       cast(16);rect(-138,-80,276,160,cream,14);clean()
       rect(-134,-76,268,152,'#e93e56',11);rect(-126,-27,252,93,cream,3)
       text('H E L L O',0,-46,26,'Display',cream,'center')
@@ -307,6 +308,7 @@ const pad=150
 function print(i){
   const scale=innerWidth<700?1:1.5
   g=surface((W+pad*2)*scale,(H+pad*2)*scale);g.scale(scale,scale);g.translate(pad,pad)
+  bookmark(i)
   if(stocks[i]){
     rect(0,0,W,H,stocks[i],i%2?[30,3,3,30]:[3,30,30,3])
     g.save();g.clip();texture(fibers,.29);g.restore()
